@@ -51,6 +51,12 @@ public class JaxpValidationService implements ValidationService {
 
     private String warningMessage;
 
+    private boolean trustedMode = true;
+
+    @Override
+    public void setTrustedMode(boolean trustedMode) {
+        this.trustedMode = trustedMode;
+    }
 
     @Override
     public List<String> getOriginalSchemas() {
@@ -83,7 +89,7 @@ public class JaxpValidationService implements ValidationService {
         HttpFileManager fileManager = new HttpFileManager();
         InputStream is = null;
         try {
-            is = fileManager.getFileInputStream(xml, null, true);
+            is = fileManager.getFileInputStream(xml, null, trustedMode);
             return validateSchema(xml, is, schema);
         } catch (MalformedURLException mfe) {
             throw new XMLConvException(BusinessConstants.EXCEPTION_CONVERT_URL_MALFORMED, mfe);
@@ -112,7 +118,7 @@ public class JaxpValidationService implements ValidationService {
         List<String> schemas = new ArrayList<>();;
         
         if (StringUtils.isEmpty(schemaUrl)) {
-            inputAnalyser.parseXML(sourceUrl);
+            inputAnalyser.parseXML(sourceUrl, trustedMode);
             schemas.addAll(inputAnalyser.getSchemas());
         } else {
             String[] possibleSchemas = schemaUrl.split("\\s+");

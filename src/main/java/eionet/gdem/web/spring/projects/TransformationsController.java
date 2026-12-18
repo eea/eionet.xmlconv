@@ -1,5 +1,6 @@
 package eionet.gdem.web.spring.projects;
 
+import eionet.acl.SignOnException;
 import eionet.gdem.data.projects.Project;
 import eionet.gdem.data.projects.ProjectService;
 import eionet.gdem.data.schemata.SchemaService;
@@ -7,6 +8,7 @@ import eionet.gdem.data.scripts.ScriptService;
 import eionet.gdem.data.transformations.Transformation;
 import eionet.gdem.data.transformations.TransformationService;
 import eionet.gdem.data.transformations.TransformationType;
+import eionet.gdem.services.MessageService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,6 +19,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import javax.servlet.http.HttpSession;
 import javax.validation.Valid;
 import javax.validation.Validator;
 import java.util.ArrayList;
@@ -43,6 +46,9 @@ public class TransformationsController {
     private Validator validator;
 
     @Autowired
+    private MessageService messageService;
+
+    @Autowired
     TransformationsController(ProjectService projectService, SchemaService schemaService, ScriptService scriptService, TransformationService transformationService) {
         this.projectService = projectService;
         this.schemaService = schemaService;
@@ -51,7 +57,8 @@ public class TransformationsController {
     }
 
     @GetMapping("/transformations/{id}")
-    public String showTransformation(@PathVariable Integer projectId, @PathVariable Integer id, Model model) {
+    public String showTransformation(@PathVariable Integer projectId, @PathVariable Integer id, Model model, HttpSession httpSession) throws SignOnException {
+        ProjectsAccess.checkAdmin(httpSession, messageService);
         Transformation transformation = transformationService.findById(id);
         model.addAttribute("transformation", transformation);
         model.addAttribute("projectId", projectId);
@@ -59,7 +66,8 @@ public class TransformationsController {
     }
 
     @GetMapping("/transformations/add")
-    public String addTransformationForm(@PathVariable Integer projectId, Model model) {
+    public String addTransformationForm(@PathVariable Integer projectId, Model model, HttpSession httpSession) throws SignOnException {
+        ProjectsAccess.checkAdmin(httpSession, messageService);
         Transformation transformation = new Transformation();
         model.addAttribute("transformation", transformation);
         model.addAttribute("id", projectId);
@@ -68,7 +76,8 @@ public class TransformationsController {
     }
 
     @PostMapping("/transformations/add")
-    public String addTransformationSubmit(@PathVariable Integer projectId, @ModelAttribute Transformation transformation, RedirectAttributes redirectAttributes) {
+    public String addTransformationSubmit(@PathVariable Integer projectId, @ModelAttribute Transformation transformation, RedirectAttributes redirectAttributes, HttpSession httpSession) throws SignOnException {
+        ProjectsAccess.checkAdmin(httpSession, messageService);
         Project pr = projectService.findById(projectId);
         transformation.setProject(pr);
         transformationService.insert(transformation);
@@ -76,7 +85,8 @@ public class TransformationsController {
     }
 
     @GetMapping("/transformations/{id}/edit")
-    public String editTransformationForm(@PathVariable Integer projectId, @PathVariable Integer id, Model model) {
+    public String editTransformationForm(@PathVariable Integer projectId, @PathVariable Integer id, Model model, HttpSession httpSession) throws SignOnException {
+        ProjectsAccess.checkAdmin(httpSession, messageService);
         Transformation transformation = transformationService.findById(id);
         model.addAttribute("transformation", transformation);
         model.addAttribute("projectId", projectId);
@@ -85,7 +95,8 @@ public class TransformationsController {
     }
 
     @PostMapping("/transformations/{id}/edit")
-    public String editScriptSubmit(@PathVariable Integer projectId, @PathVariable Integer id, @Valid @ModelAttribute Transformation updatedTransformation, BindingResult result, RedirectAttributes redirectAttributes) {
+    public String editScriptSubmit(@PathVariable Integer projectId, @PathVariable Integer id, @Valid @ModelAttribute Transformation updatedTransformation, BindingResult result, RedirectAttributes redirectAttributes, HttpSession httpSession) throws SignOnException {
+        ProjectsAccess.checkAdmin(httpSession, messageService);
         Transformation transformation = transformationService.findById(id);
         if (result.hasErrors()) {
             List<String> messages = new ArrayList<>();

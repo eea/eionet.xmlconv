@@ -90,7 +90,7 @@
       </form>
     </div>
   </fieldset>
-    <script type="text/javascript" src="<c:url value='/static/js/dropzone.min.js'/>"></script>
+    <script type="text/javascript" src="<c:url value='/static/js/dropzone.min.js?v=2'/>"></script>
 
     <script id="mypreview" type="text/template">
       <li class="dz-preview dz-file-preview">

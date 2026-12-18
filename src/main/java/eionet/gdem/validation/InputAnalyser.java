@@ -58,10 +58,14 @@ public class InputAnalyser {
      * @throws DCMException If an error occurs.
      */
     public String parseXML(String srcUrl) throws DCMException {
+        return parseXML(srcUrl, true);
+    }
+
+    public String parseXML(String srcUrl, boolean isTrustedMode) throws DCMException {
         HttpFileManager fileManager = new HttpFileManager();
         InputStream stream = null;
         try {
-            stream = fileManager.getInputStream(srcUrl, null, true);
+            stream = fileManager.getInputStream(srcUrl, null, isTrustedMode);
 
             return parseXML(stream);
         } catch (MalformedURLException mfe) {

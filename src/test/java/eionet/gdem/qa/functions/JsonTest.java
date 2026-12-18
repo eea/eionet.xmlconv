@@ -21,12 +21,21 @@
 
 package eionet.gdem.qa.functions;
 
+import com.sun.net.httpserver.HttpServer;
+import eionet.gdem.http.UrlWhitelist;
 import eionet.gdem.test.ApplicationTestContext;
 import eionet.gdem.utils.json.Json;
+import org.junit.After;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import static org.junit.Assert.*;
 
@@ -38,6 +47,60 @@ import static org.junit.Assert.*;
 @RunWith(SpringJUnit4ClassRunner.class)
 @ContextConfiguration(classes = { ApplicationTestContext.class })
 public class JsonTest {
+
+    private HttpServer server;
+    private final List<String> requests = new CopyOnWriteArrayList<>();
+
+    @After
+    public void stopServer() {
+        if (server != null) {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    public void redirectToAnAllowedHostIsFollowed() throws IOException {
+        String base = startServer();
+        String xml = Json.jsonRequest2xmlString(base + "/to-same-host", new UrlWhitelist("127.0.0.1"));
+        assertTrue(xml, xml.contains("followed"));
+    }
+
+    @Test
+    public void redirectToAHostThatIsNotAllowedIsRefused() throws IOException {
+        String base = startServer();
+        String xml = Json.jsonRequest2xmlString(base + "/to-other-host", new UrlWhitelist("127.0.0.1"));
+        assertFalse(xml, xml.contains("followed"));
+        assertTrue(xml, xml.contains("<code>500</code>"));
+        assertEquals(List.of("127.0.0.1 /to-other-host"), requests);
+    }
+
+    @Test
+    public void redirectIsFollowedWithoutAWhitelist() throws IOException {
+        String base = startServer();
+        String xml = Json.jsonRequest2xmlString(base + "/to-other-host", null);
+        assertTrue(xml, xml.contains("followed"));
+    }
+
+    private String startServer() throws IOException {
+        server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        int port = server.getAddress().getPort();
+        server.createContext("/", exchange -> {
+            String path = exchange.getRequestURI().getPath();
+            requests.add(exchange.getRequestHeaders().getFirst("Host").replace(":" + port, "") + " " + path);
+            if (path.equals("/data")) {
+                byte[] body = "{\"result\":\"followed\"}".getBytes(StandardCharsets.UTF_8);
+                exchange.sendResponseHeaders(200, body.length);
+                exchange.getResponseBody().write(body);
+            } else {
+                String host = path.equals("/to-same-host") ? "127.0.0.1" : "localhost";
+                exchange.getResponseHeaders().add("Location", "http://" + host + ":" + port + "/data");
+                exchange.sendResponseHeaders(302, -1);
+            }
+            exchange.close();
+        });
+        server.start();
+        return "http://127.0.0.1:" + port;
+    }
 
     @Test
     public void testJsonString2xml() {

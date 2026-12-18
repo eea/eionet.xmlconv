@@ -2,14 +2,14 @@
 
 <ed:breadcrumbs-push label="Workqueue" level="1"/>
 
-<link rel="stylesheet" type="text/css" href="<c:url value='/static/js/DataTables/media/css/jquery.dataTables.min.css'/>"></link>
-<link rel="stylesheet" type="text/css" href="<c:url value='/static/js/jobExecutorInstancesView.css'/>"></link>
-<link rel="stylesheet" type="text/css" href="<c:url value='/static/webjars/font-awesome/web-fonts-with-css/css/fontawesome-all.css'/>"></link>
+<link rel="stylesheet" type="text/css" href="<c:url value='/static/js/DataTables/media/css/jquery.dataTables.min.css?v=2'/>"></link>
+<link rel="stylesheet" type="text/css" href="<c:url value='/static/js/jobExecutorInstancesView.css?v=2'/>"></link>
+<link rel="stylesheet" type="text/css" href="<c:url value='/static/webjars/font-awesome/web-fonts-with-css/css/fontawesome-all.css?v=2'/>"></link>
 
-<link rel="stylesheet" type="text/css" href="<c:url value='/static/js/workqueue.css'/>"></link>
+<link rel="stylesheet" type="text/css" href="<c:url value='/static/js/workqueue.css?v=2'/>"></link>
 
-<script type="text/javascript" src="<c:url value='/static/js/DataTables/media/js/jquery.dataTables.min.js'/>"></script>
-<script type="text/javascript" src="<c:url value='/static/js/jobExecutorInstancesView.js'/>"></script>
+<script type="text/javascript" src="<c:url value='/static/js/DataTables/media/js/jquery.dataTables.min.js?v=2'/>"></script>
+<script type="text/javascript" src="<c:url value='/static/js/jobExecutorInstancesView.js?v=2'/>"></script>
 
 <div style="width:100%;">
     <tiles:insertDefinition name="AdminTabs">

@@ -13,6 +13,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
+import org.springframework.web.util.UrlPathHelper;
 
 import javax.servlet.FilterChain;
 import javax.servlet.ServletException;
@@ -40,7 +41,10 @@ public class AuthenticationTokenFilter extends UsernamePasswordAuthenticationFil
     @Value("${jwt.header.schema}")
     private String authenticationTokenSchema;
 
-    private static final List<String> INTERCEPTED_URLS = Collections.unmodifiableList(Arrays.asList("/asynctasks/", "/qajobs", "dataflows"));
+    private static final List<String> INTERCEPTED_URLS = Collections.unmodifiableList(Arrays.asList("/asynctasks/", "/qajobs", "dataflows", "/rabbitMqCall"));
+
+    /** Reads the request path the way Spring MVC does: URL-decoded, without path parameters and double slashes. */
+    private static final UrlPathHelper PATH_HELPER = new UrlPathHelper();
 
     @Autowired
     private AuthTokenService authTokenService;
@@ -59,8 +63,11 @@ public class AuthenticationTokenFilter extends UsernamePasswordAuthenticationFil
         HttpServletResponse httpServletResponse = (HttpServletResponse) response;
         try {
 
+            // The URL as sent is not enough: "/restapi/%72abbitMqCall/x" is routed by Spring MVC to /rabbitMqCall/x,
+            // so the decoded path is checked as well.
             String requestURL = httpRequest.getRequestURL().toString();
-            if (!requiresAuthentication(requestURL)) {
+            String requestPath = PATH_HELPER.getPathWithinApplication(httpRequest);
+            if (!requiresAuthentication(requestURL) && !requiresAuthentication(requestPath)) {
                 chain.doFilter(request, response);
                 return;
             }

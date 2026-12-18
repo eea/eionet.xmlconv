@@ -13,21 +13,21 @@
   <sec:csrfMetaTags/>
   <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
 
-  <link rel="stylesheet" type="text/css" href="<c:url value='/static/css/print.css'/>" media="print"/>
-  <link rel="stylesheet" type="text/css" href="<c:url value='/static/css//handheld.css'/>" media="handheld"/>
-  <link rel="stylesheet" type="text/css" href="<c:url value='/static/css/screen.css'/>" media="screen"/>
-  <link rel="stylesheet" type="text/css" href="<c:url value='/static/css/xmlconv.css'/>" media="screen" />
-  <link rel="stylesheet" type="text/css" href="<c:url value='/static/webjars/foundation/dist/css/foundation.min.css'/>" media="screen"/>
-  <link rel="stylesheet" type="text/css" href="<c:url value='/static/css/main.css'/>" media="screen"/>
+  <link rel="stylesheet" type="text/css" href="<c:url value='/static/css/print.css?v=2'/>" media="print"/>
+  <link rel="stylesheet" type="text/css" href="<c:url value='/static/css//handheld.css?v=2'/>" media="handheld"/>
+  <link rel="stylesheet" type="text/css" href="<c:url value='/static/css/screen.css?v=2'/>" media="screen"/>
+  <link rel="stylesheet" type="text/css" href="<c:url value='/static/css/xmlconv.css?v=2'/>" media="screen" />
+  <link rel="stylesheet" type="text/css" href="<c:url value='/static/webjars/foundation/dist/css/foundation.min.css?v=2'/>" media="screen"/>
+  <link rel="stylesheet" type="text/css" href="<c:url value='/static/css/main.css?v=2'/>" media="screen"/>
   <link rel="shortcut icon" href="<c:url value='/static/images/favicon.ico'/>" type="image/x-icon"/>
   <!-- jQuery javascripts and css-->
-  <link href="<c:url value='/static/webjars/jquery-ui/jquery-ui.css'/>" rel="stylesheet" type="text/css"/>
-  <script type="text/javascript" src="<c:url value='/static/webjars/jquery/jquery.min.js'/>"></script>
-  <script type="text/javascript" src="<c:url value='/static/webjars/jquery-ui/jquery-ui.js'/>"></script>
-  <script type="text/javascript" src="<c:url value='/static/webjars/jquery-validation/jquery.validate.js'/>"></script>
+  <link href="<c:url value='/static/webjars/jquery-ui/jquery-ui.css?v=2'/>" rel="stylesheet" type="text/css"/>
+  <script type="text/javascript" src="<c:url value='/static/webjars/jquery/jquery.min.js?v=2'/>"></script>
+  <script type="text/javascript" src="<c:url value='/static/webjars/jquery-ui/jquery-ui.js?v=2'/>"></script>
+  <script type="text/javascript" src="<c:url value='/static/webjars/jquery-validation/jquery.validate.js?v=2'/>"></script>
   <!-- local javascripts -->
-  <script type="text/javascript" src="<c:url value='/static/js/admin.js'/>"></script>
-  <script type="text/javascript" src="<c:url value='/static/js/pageops.js'/>"></script>
+  <script type="text/javascript" src="<c:url value='/static/js/admin.js?v=2'/>"></script>
+  <script type="text/javascript" src="<c:url value='/static/js/pageops.js?v=2'/>"></script>
   <%--<script type="text/javascript" src="/static/js/foundation.js"></script>--%>
   <tiles:insertAttribute name="specific_header" ignore="true"/>
 </head>

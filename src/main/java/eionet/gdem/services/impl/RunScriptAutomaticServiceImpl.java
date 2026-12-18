@@ -42,6 +42,7 @@ public class RunScriptAutomaticServiceImpl extends RemoteService implements RunS
         RunQAScriptMethod runQaMethod = new RunQAScriptMethod();
         super.setHttpResponse(httpResponse);
         setGlobalParameters(runQaMethod);
+        runQaMethod.setTrustedMode(false);
         runQaMethod.setHttpRequest(isHttpRequest);
         return runQaMethod.runQAScript(sourceUrl, scriptId);
 

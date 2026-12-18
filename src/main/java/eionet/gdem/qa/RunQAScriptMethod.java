@@ -124,6 +124,9 @@ public class RunQAScriptMethod extends RemoteServiceMethod {
         try {
             if (scriptId.equals(String.valueOf(Constants.JOB_VALIDATION))) {
                 ValidationService vs = new JaxpValidationService();
+                if (isHttpRequest()) {
+                    vs.setTrustedMode(isTrustedMode());
+                }
                 //vs.setTicket(getTicket());
                 strResult = vs.validate(sourceUrl);
             } else {
