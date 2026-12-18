@@ -9,7 +9,7 @@
     <td align="center">
       <h1><spring:message code="label.login.message"/></h1>
 
-      <form:form action="login" method="post" focus="username" modelAttribute="loginForm">
+      <form:form servletRelativeAction="/login/local" method="post" modelAttribute="form">
         <form:errors path="*" cssClass="error-msg" element="div"/>
         <table class="datatable results" style="width:300px">
           <col style="width:36%"/>
@@ -19,7 +19,7 @@
               <spring:message code="label.login.username"/>:
             </th>
             <td>
-              <form:input path="username" size="15"/>
+              <form:input path="username" size="15" autofocus="autofocus"/>
             </td>
           </tr>
           <tr>
@@ -35,9 +35,9 @@
           </tr>
           <tr>
             <td colspan="3" align="center">
-              <button type="submit" styleClass="button">
+              <button type="submit" class="button">
                 <spring:message code="label.login.submit"/>
-              </input>
+              </button>
             </td>
           </tr>
         </table>

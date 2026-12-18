@@ -3,6 +3,8 @@ package eionet.gdem.web.spring.scripts;
 import eionet.gdem.Properties;
 import eionet.gdem.dcm.BusinessConstants;
 import eionet.gdem.exceptions.DCMException;
+import eionet.gdem.http.UrlNotAllowedException;
+import eionet.gdem.http.UrlWhitelist;
 import eionet.gdem.jpa.Entities.QueryBackupEntry;
 import eionet.gdem.jpa.Entities.QueryEntry;
 import eionet.gdem.jpa.Entities.QueryHistoryEntry;
@@ -14,8 +16,7 @@ import eionet.gdem.services.MessageService;
 import eionet.gdem.utils.Utils;
 import eionet.gdem.web.listeners.AppServletContextListener;
 import eionet.gdem.web.spring.SpringMessages;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -35,11 +36,10 @@ import java.util.Date;
  *
  *
  */
+@Slf4j
 @Controller
 @RequestMapping("/scripts")
 public class QAScriptsSyncController {
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(QAScriptsSyncController.class);
 
     private MessageService messageService;
     private QueryJpaService queryJpaService;
@@ -59,7 +59,7 @@ public class QAScriptsSyncController {
     }
 
     @PostMapping(params = {"diff"})
-    public String diffUpload(@ModelAttribute("form") QAScriptForm form, BindingResult bindingResult, Model model, HttpServletRequest httpServletRequest) {
+    public String diffUpload(@ModelAttribute("form") QAScriptForm form, BindingResult bindingResult, Model model, HttpServletRequest httpServletRequest) throws UrlNotAllowedException {
 
         SpringMessages messages = new SpringMessages();
 
@@ -76,6 +76,7 @@ public class QAScriptsSyncController {
         if (bindingResult.hasErrors()) {
             return "/scripts/edit";
         }
+        UrlWhitelist.checkUnlessAuthenticated(httpServletRequest, scriptUrl);
 
         try {
             byte[] remoteScript = Utils.downloadRemoteFile(scriptUrl);

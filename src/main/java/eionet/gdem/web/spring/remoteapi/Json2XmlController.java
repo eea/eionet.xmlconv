@@ -1,12 +1,13 @@
 package eionet.gdem.web.spring.remoteapi;
 
+import eionet.gdem.http.UrlNotAllowedException;
+import eionet.gdem.http.UrlWhitelist;
 import eionet.gdem.XMLConvException;
 import eionet.gdem.dcm.remote.HttpMethodResponseWrapper;
 import eionet.gdem.services.MessageService;
 import eionet.gdem.utils.Utils;
 import eionet.gdem.utils.json.Json;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -24,12 +25,12 @@ import java.util.Map;
  *
  *
  */
+@Slf4j
 @Controller
 @RequestMapping("/convertJson2Xml")
 public class Json2XmlController {
 
     private MessageService messageService;
-    private static final Logger LOGGER = LoggerFactory.getLogger(Json2XmlController.class);
 
     /** parameter name for passing json content or URL */
     protected static final String JSON_PARAM_NAME = "json";
@@ -57,6 +58,7 @@ public class Json2XmlController {
             if (params.size() > 1) {
                 jsonParam = getJsonServiceUrl(jsonParam, params);
             }
+            UrlWhitelist.checkUnlessAuthenticated(request, jsonParam);
             xml = Json.jsonRequest2xmlString(jsonParam);
         } else {
             xml = Json.jsonString2xml(jsonParam);
@@ -111,5 +113,14 @@ public class Json2XmlController {
         HttpMethodResponseWrapper methodResponse = new HttpMethodResponseWrapper(response);
         Map params = request.getParameterMap();
         methodResponse.flushXMLError(HttpServletResponse.SC_BAD_REQUEST, ex.getMessage(), "/convertJson2Xml", params);
+    }
+
+    /**
+     * The URL is not on the whitelist. Answers 403 in the same XML format as other errors.
+     */
+    @ExceptionHandler(UrlNotAllowedException.class)
+    public void handleUrlNotAllowed(UrlNotAllowedException ex, HttpServletRequest request, HttpServletResponse response) throws Exception {
+        HttpMethodResponseWrapper methodResponse = new HttpMethodResponseWrapper(response);
+        methodResponse.flushXMLError(HttpServletResponse.SC_FORBIDDEN, ex.getMessage(), "/convertJson2Xml", request.getParameterMap());
     }
 }

@@ -99,7 +99,7 @@ public class ConversionService extends RemoteService implements ConversionServic
      * @return Ticket Hash table
      * @throws XMLConvException If an error occurs.
      */
-    public Hashtable convert(String sourceURL, String convertId, String username, String password) throws XMLConvException {
+    public Hashtable<String, Object> convert(String sourceURL, String convertId, String username, String password) throws XMLConvException {
 
         try {
             setTicket(Utils.getEncodedAuthentication(username, password));
@@ -121,7 +121,7 @@ public class ConversionService extends RemoteService implements ConversionServic
      * @see eionet.gdem.conversion.ConversionServiceIF#convert(java.lang.String, java.lang.String)
      */
     @Override
-    public Hashtable convert(String sourceURL, String convertId) throws XMLConvException {
+    public Hashtable<String, Object> convert(String sourceURL, String convertId) throws XMLConvException {
 
         if (!isHTTPRequest() && LOGGER.isDebugEnabled()) {
             LOGGER.debug("ConversionService.convert method called through XML-rpc.");
@@ -137,7 +137,7 @@ public class ConversionService extends RemoteService implements ConversionServic
      * @see eionet.gdem.conversion.ConversionServiceIF#convertDD_XML(java.lang.String)
      */
     @Override
-    public Hashtable convertDD_XML(String sourceURL) throws XMLConvException {
+    public Hashtable<String, Object> convertDD_XML(String sourceURL) throws XMLConvException {
         if (!isHTTPRequest()) {
             LOGGER.info("ConversionService.convertDD_XML method called through XML-RPC: " + sourceURL);
         }
@@ -185,7 +185,7 @@ public class ConversionService extends RemoteService implements ConversionServic
      * @see eionet.gdem.conversion.ConversionServiceIF#convertDD_XML_split(java.lang.String, java.lang.String)
      */
     @Override
-    public Hashtable convertDD_XML_split(String sourceURL, String sheetParam) throws XMLConvException {
+    public Hashtable<String, Object> convertDD_XML_split(String sourceURL, String sheetParam) throws XMLConvException {
         if (!isHTTPRequest()) {
             LOGGER.info("ConversionService.convertDD_XML_split method called through XML-RPC: " + sourceURL);
         }

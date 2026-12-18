@@ -10,8 +10,7 @@ import eionet.gdem.utils.Utils;
 import eionet.gdem.web.spring.SpringMessages;
 import eionet.gdem.web.spring.scripts.QAScriptListLoader;
 import eionet.gdem.web.spring.stylesheet.StylesheetListLoader;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -27,12 +26,15 @@ import java.io.IOException;
 /**
  *
  */
+@Slf4j
 @Controller
 @RequestMapping("/login")
 public class LoginController {
 
     public static final String AFTER_LOGIN_ATTR_NAME = "afterLogin";
-    private static final Logger LOGGER = LoggerFactory.getLogger(LoginController.class);
+    /** Tiles definition of the local login page (WEB-INF/view/old/Login.jsp). */
+    private static final String LOCAL_LOGIN_VIEW = "/Login";
+    private static final String REDIRECT_TO_LOCAL_LOGIN = "redirect:/login/local";
     private MessageService messageService;
 
     public LoginController(MessageService messageService) {
@@ -78,12 +80,8 @@ public class LoginController {
 
     @GetMapping("/local")
     public String local(Model model) {
-        SpringMessages errors = new SpringMessages();
-        SpringMessages messages = new SpringMessages();
-
-        LoginForm form = new LoginForm();
-        model.addAttribute("form", form);
-        return "/login/login";
+        model.addAttribute("form", new LoginForm());
+        return LOCAL_LOGIN_VIEW;
     }
 
     @PostMapping("/local")
@@ -95,36 +93,26 @@ public class LoginController {
         String password = form.getPassword();
 
         if (Utils.isNullStr(username) || Utils.isNullStr(password)) {
-            return "redirect:/login/login";
+            return REDIRECT_TO_LOCAL_LOGIN;
         }
 
         try {
-                AppUser aclUser = new AppUser();
-                if (!Utils.isNullStr(username)) {
-                    aclUser.authenticate(username, password);
-                }
+            AppUser aclUser = new AppUser();
+            aclUser.authenticate(username, password);
 
-                httpSession.setAttribute(Constants.USER_ATT, aclUser);
-                httpSession.setAttribute(Constants.TICKET_ATT, Utils.getEncodedAuthentication(username, password));
-
-            LOGGER.debug("Success login");
+            httpSession.setAttribute(Constants.USER_ATT, aclUser);
+            httpSession.setAttribute(Constants.TICKET_ATT, Utils.getEncodedAuthentication(username, password));
             httpSession.setAttribute("user", username);
+            log.debug("Success login");
             return "redirect:/";
         } catch (SignOnException | IOException e) {
-            LOGGER.error("Cannot login", e);
-            form.setPassword("");
+            log.error("Cannot login", e);
             errors.add(messageService.getMessage("label.login.error.invalid"));
         }
 
+        // Back to the login form, which shows the error
         redirectAttributes.addFlashAttribute(SpringMessages.ERROR_MESSAGES, errors);
-
-        // go back to the previous page
-        String afterLogin = (String) httpSession.getAttribute("afterLogin");
-        if (afterLogin != null && !afterLogin.toLowerCase().contains("/tiles/layout.jsp")) {
-            return "redirect:" + afterLogin;
-        }
-
-        return "redirect:/";
+        return REDIRECT_TO_LOCAL_LOGIN;
     }
 
 }

@@ -10,16 +10,16 @@ import eionet.gdem.web.spring.schemas.SchemaManager;
 import eionet.gdem.dto.Schema;
 import eionet.gdem.dto.Stylesheet;
 import eionet.gdem.exceptions.DCMException;
+import eionet.gdem.http.UrlNotAllowedException;
+import eionet.gdem.http.UrlWhitelist;
 import eionet.gdem.services.MessageService;
 import eionet.gdem.web.spring.schemas.IRootElemDao;
 import eionet.gdem.utils.Utils;
 import eionet.gdem.validation.InputAnalyser;
 import eionet.gdem.web.spring.SpringMessages;
 import eionet.gdem.web.spring.conversions.ConversionForm;
-import eionet.gdem.web.spring.conversions.ConversionsController;
 import eionet.gdem.web.spring.stylesheet.StylesheetListLoader;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -42,11 +42,11 @@ import java.util.Vector;
 /**
  *
  */
+@Slf4j
 @Controller
 @RequestMapping("/converter")
 public class ConverterController {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(ConversionsController.class);
     private MessageService messageService;
     private IRootElemDao rootElemDao;
 
@@ -63,7 +63,8 @@ public class ConverterController {
 
     @PostMapping(params = "convert")
     public String convert(@ModelAttribute("form") ConversionForm cForm, HttpSession httpSession, HttpServletResponse httpServletResponse,
-                          BindingResult bindingResult, Model model, RedirectAttributes redirectAttributes) {
+                          BindingResult bindingResult, Model model, RedirectAttributes redirectAttributes,
+                          HttpServletRequest httpServletRequest) throws UrlNotAllowedException {
 
         String ticket = (String) httpSession.getAttribute(Constants.TICKET_ATT);
         String url = cForm.getUrl();
@@ -73,6 +74,7 @@ public class ConverterController {
         if (bindingResult.hasErrors()) {
             return "/converter/convert";
         }
+        UrlWhitelist.checkUnlessAuthenticated(httpServletRequest, url);
 
         HttpMethodResponseWrapper methodResponse = new HttpMethodResponseWrapper(httpServletResponse);
         // get request parameters
@@ -90,7 +92,7 @@ public class ConverterController {
 
     @PostMapping(params = "find")
     public String find(@ModelAttribute("form") ConversionForm cForm, HttpServletRequest httpServletRequest, Model model,
-                         BindingResult bindingResult, RedirectAttributes redirectAttributes) {
+                         BindingResult bindingResult, RedirectAttributes redirectAttributes) throws UrlNotAllowedException {
         //String ticket = (String) httpServletRequest.getSession().getAttribute(Names.TICKET_ATT);
         SpringMessages errors = new SpringMessages();
 
@@ -127,6 +129,7 @@ public class ConverterController {
             // if the xml url is stored in the session already, then use XML Schema information from the session
             else {
                 if (!Utils.isNullStr(url) && !url.equals(cForm.getInsertedUrl())) {
+                    UrlWhitelist.checkUnlessAuthenticated(httpServletRequest, url);
                     cForm.setInsertedUrl(url);
                     InputAnalyser analyser = null;
                     try {

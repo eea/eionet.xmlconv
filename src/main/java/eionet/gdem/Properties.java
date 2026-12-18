@@ -24,11 +24,11 @@
 package eionet.gdem;
 
 import edu.yale.its.tp.cas.client.filter.CASFilter;
+import eionet.gdem.http.UrlWhitelist;
 import eionet.propertyplaceholderresolver.CircularReferenceException;
 import eionet.propertyplaceholderresolver.ConfigurationPropertyResolver;
 import eionet.propertyplaceholderresolver.UnresolvedPropertyException;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 
 import java.text.MessageFormat;
 
@@ -36,13 +36,10 @@ import java.text.MessageFormat;
  * Several settings and properties for XMLCONV application.
  *
  */
+@Slf4j
 public class Properties {
 
     private static ConfigurationPropertyResolver configurationService;
-    /**
-     * Logger class.
-     */
-    public static final Logger LOGGER = LoggerFactory.getLogger(Properties.class);
 
     /** Application classes (WEB-INF/classes) path in file system. */
     public static String appHome = null;
@@ -105,6 +102,9 @@ public class Properties {
     public static String ddURL = null;
     /** XMLCONV app URL. */
     public static String gdemURL = null;
+
+    /** Comma-separated domains that callers who are not logged in may fetch from. Empty turns the check off. */
+    public static String urlWhitelist = null;
     /** Data Dictionary xml-rpc URL */
     public static String invServUrl = null;
     /** Data Dictionary xml-rpc service name */
@@ -296,6 +296,10 @@ public class Properties {
         ddURL = getStringProperty("dd.url");
         gdemURL = getStringProperty("gdem.url");
 
+        // URL whitelist for callers who are not logged in (ATO3-6086). The environment variable wins when set.
+        String urlWhitelistEnv = System.getenv(UrlWhitelist.ENV_VARIABLE);
+        urlWhitelist = urlWhitelistEnv != null ? urlWhitelistEnv : getStringProperty("url.whitelist");
+
         // Remote application URLS
         // settings for incoming services from DD
         invServUrl = getStringProperty("dd.rpc.url");
@@ -452,7 +456,7 @@ public class Properties {
         try {
             return configurationService.resolveValue(key);
         } catch (CircularReferenceException | UnresolvedPropertyException ex) {
-            LOGGER.error(ex.getMessage());
+            log.error(ex.getMessage());
             return null;
         }
     }
@@ -468,7 +472,7 @@ public class Properties {
         try {
             return Integer.valueOf(value);
         } catch (NumberFormatException nfe) {
-            LOGGER.error(nfe.getMessage());
+            log.error(nfe.getMessage());
             return 0;
         }
     }
@@ -484,7 +488,7 @@ public class Properties {
         try {
             return Long.valueOf(value);
         } catch (NumberFormatException nfe) {
-            LOGGER.error(nfe.getMessage());
+            log.error(nfe.getMessage());
             return 0L;
         }
     }

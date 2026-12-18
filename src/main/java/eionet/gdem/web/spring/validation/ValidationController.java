@@ -2,13 +2,14 @@ package eionet.gdem.web.spring.validation;
 
 import eionet.gdem.XMLConvException;
 import eionet.gdem.dto.ValidateDto;
+import eionet.gdem.http.UrlNotAllowedException;
+import eionet.gdem.http.UrlWhitelist;
 import eionet.gdem.services.MessageService;
 import eionet.gdem.validation.JaxpValidationService;
 import eionet.gdem.validation.ValidationService;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.exception.ExceptionUtils;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -17,17 +18,18 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import javax.servlet.http.HttpServletRequest;
 import java.util.List;
 
 /**
  *
  *
  */
+@Slf4j
 @Controller
 @RequestMapping("/validation")
 public class ValidationController {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(ValidationController.class);
     private MessageService messageService;
 
     @Autowired
@@ -41,7 +43,8 @@ public class ValidationController {
     }
 
     @PostMapping
-    public String submit(@ModelAttribute("form") ValidationForm form, BindingResult bindingResult, Model model) {
+    public String submit(@ModelAttribute("form") ValidationForm form, BindingResult bindingResult, Model model,
+                         HttpServletRequest request) throws UrlNotAllowedException {
 
         String url = form.getXmlUrl();
         String schema = form.getSchemaUrl();
@@ -50,6 +53,7 @@ public class ValidationController {
         if (bindingResult.hasErrors()) {
             return "/validation";
         }
+        UrlWhitelist.checkUnlessAuthenticated(request, url, schema);
 
         try {
             ValidationService v = new JaxpValidationService();

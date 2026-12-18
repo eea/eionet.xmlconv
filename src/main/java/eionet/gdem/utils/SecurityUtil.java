@@ -12,6 +12,9 @@ import edu.yale.its.tp.cas.client.filter.CASFilter;
 import eionet.acl.SignOnException;
 import eionet.gdem.Properties;
 import eionet.gdem.XMLConvException;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.util.UrlPathHelper;
 
 /**
@@ -27,6 +30,23 @@ public final class SecurityUtil {
      */
     private SecurityUtil() {
         // do nothing
+    }
+
+    /**
+     * Tells whether the request comes from a logged-in user: a web session user (CAS or local login),
+     * or a caller whose JWT was verified earlier in the request.
+     *
+     * @param request Request
+     * @return true if the caller is logged in
+     */
+    public static boolean isAuthenticated(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        if (session != null && session.getAttribute("user") != null) {
+            return true;
+        }
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication != null && authentication.isAuthenticated()
+                && !(authentication instanceof AnonymousAuthenticationToken);
     }
     /**
      * Returns current user, or 'null', if the current session does not have user attached to it.

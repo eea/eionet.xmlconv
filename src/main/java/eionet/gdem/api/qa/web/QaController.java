@@ -7,6 +7,8 @@ import eionet.gdem.Properties;
 import eionet.gdem.SpringApplicationContext;
 import eionet.gdem.XMLConvException;
 import eionet.gdem.api.errors.BadRequestException;
+import eionet.gdem.http.UrlNotAllowedException;
+import eionet.gdem.http.UrlWhitelist;
 import eionet.gdem.api.errors.EmptyParameterException;
 import eionet.gdem.api.qa.model.EnvelopeWrapper;
 import eionet.gdem.api.qa.model.QaResultsWrapper;
@@ -19,12 +21,11 @@ import eionet.gdem.services.GDEMServices;
 import eionet.gdem.services.JobRequestHandlerService;
 import eionet.gdem.web.spring.workqueue.IXQJobDao;
 import eionet.gdem.web.spring.workqueue.WorkqueueManager;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.apache.commons.lang3.time.StopWatch;
 import org.apache.commons.lang3.StringUtils;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -40,7 +41,6 @@ import java.io.File;
 import java.io.IOException;
 import java.io.UnsupportedEncodingException;
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
 
@@ -50,13 +50,13 @@ import static eionet.gdem.qa.ScriptStatus.getActiveStatusList;
  *
  * @author Vasilis Skiadas<vs@eworx.gr>
  */
+@Slf4j
 @RestController
 @Validated
 public class QaController {
 
     private final QaService qaService;
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(QaController.class);
     private static final List<String> ACTIVE_STATUS
             = getActiveStatusList();
     private IXQJobDao xqJobDao = GDEMServices.getDaoService().getXQJobDao();
@@ -178,7 +178,7 @@ public class QaController {
         }
         List<QaResultsWrapper> qaResults = qaService.scheduleJobs(envelopeWrapper.getEnvelopeUrl(), true, false, null);
         if(qaResults == null || qaResults.size() == 0){
-            LOGGER.info("No jobs were inserted");
+            log.info("No jobs were inserted");
         }
         LinkedHashMap<String, List<QaResultsWrapper>> jobsQaResults = new LinkedHashMap<String, List<QaResultsWrapper>>();
         jobsQaResults.put("jobs", qaResults);
@@ -207,7 +207,7 @@ public class QaController {
         jsonResults.put("feedbackMessage", results.get(Constants.RESULT_FEEDBACKMESSAGE_PRM));
         jsonResults.put("feedbackContentType", results.get(Constants.RESULT_METATYPE_PRM));
 
-        LOGGER.info("For job id " + jobId + " statusId=" + (String) results.get(Constants.RESULT_CODE_PRM) + " and feedbackStatus=" + results.get(Constants.RESULT_FEEDBACKSTATUS_PRM));
+        log.info("For job id " + jobId + " statusId=" + (String) results.get(Constants.RESULT_CODE_PRM) + " and feedbackStatus=" + results.get(Constants.RESULT_FEEDBACKSTATUS_PRM));
 
         //if result file is zip
         if(results.get("REMOTE_FILES")!=null){
@@ -234,7 +234,7 @@ public class QaController {
     @RequestMapping(value = "/qascripts", method = RequestMethod.GET)
     public ResponseEntity<List<LinkedHashMap<String,String>>> listQaScripts(@RequestParam(value = "schema", required = false) String schema, @RequestParam(value = "active", required = false, defaultValue = "true") String active) throws XMLConvException, BadRequestException {
 
-        LOGGER.info("Request to view Qa Scripts for schema:"+schema);
+        log.info("Request to view Qa Scripts for schema:"+schema);
         if (!ACTIVE_STATUS.contains(active)) {
             throw new BadRequestException("parameter active value must be one of :" + ACTIVE_STATUS.toString());
         }
@@ -250,8 +250,10 @@ public class QaController {
      **/
     @RequestMapping(value = "/qarpc", method = RequestMethod.GET)
     @ResponseBody
-    public List<QaResultsWrapper> analyzeXMlFilesXMlRpc(@RequestParam(value = "schema", required = false) String schema, @RequestParam(value = "file", required = false, defaultValue = "true") String file) throws XMLConvException, BadRequestException {
+    public List<QaResultsWrapper> analyzeXMlFilesXMlRpc(@RequestParam(value = "schema", required = false) String schema, @RequestParam(value = "file", required = false, defaultValue = "true") String file,
+                                                        HttpServletRequest request) throws XMLConvException, BadRequestException {
 
+        UrlWhitelist.checkUnlessAuthenticated(request, file);
         HashMap<String, String> fileLinksAndSchemas =new LinkedHashMap<>();
         fileLinksAndSchemas.put(file,schema);
         QueryService xqService = new QueryService();
@@ -288,24 +290,24 @@ public class QaController {
         timer.start();
         try {
             if (jobId == null || jobId.length()==0) {
-                LOGGER.error("No job id was provided for job deletion via API.");
+                log.error("No job id was provided for job deletion via API.");
                 LinkedHashMap<String,String> results = new LinkedHashMap<String,String>();
                 results.put("message","Missing job id from request");
                 return new ResponseEntity<>(results, HttpStatus.BAD_REQUEST);
             }
-            LOGGER.info("Deleting job via API with id " + jobId);
+            log.info("Deleting job via API with id " + jobId);
             /* Convert String to String array */
             String[] jobIds = new String[1];
             jobIds[0] = jobId;
             callWQManagerDeleteMethod(jobIds);
             timer.stop();
-            LOGGER.info(String.format("Deleting of job #%s via API was completed, total time of execution: %s", jobId, timer.toString()));
+            log.info(String.format("Deleting of job #%s via API was completed, total time of execution: %s", jobId, timer.toString()));
             LinkedHashMap<String,String> results = new LinkedHashMap<String,String>();
             results.put("message","Job deleted successfully");
             return new ResponseEntity<>(results, HttpStatus.OK);
 
         } catch (Exception e) {
-            LOGGER.error(e.getMessage());
+            log.error(e.getMessage());
             LinkedHashMap<String,String> results = new LinkedHashMap<String,String>();
             return new ResponseEntity<>(results, HttpStatus.INTERNAL_SERVER_ERROR);
         }
@@ -321,7 +323,7 @@ public class QaController {
     @ExceptionHandler(EmptyParameterException.class)
     public ResponseEntity<HashMap<String, String>> HandleEmptyParameterException(Exception exception) {
 
-        LOGGER.info("QAController Empty Parameter Exception:",exception);
+        log.info("QAController Empty Parameter Exception:",exception);
         HashMap<String, String> errorResult = new HashMap<String, String>();
         errorResult.put("httpStatusCode", HttpStatus.BAD_REQUEST.toString());
         errorResult.put("errorMessage", exception.getMessage());
@@ -330,7 +332,7 @@ public class QaController {
 
     @ExceptionHandler(XMLConvException.class)
     public ResponseEntity<HashMap<String, String>> HandleXMLConvException(Exception exception, HttpServletResponse response) {
-        LOGGER.error("XMLConv Exception:",exception);
+        log.error("XMLConv Exception:",exception);
         HashMap<String, String> errorResult = new HashMap<String, String>();
         errorResult.put("httpStatusCode", HttpStatus.INTERNAL_SERVER_ERROR.toString());
         errorResult.put("errorMessage", exception.getMessage());
@@ -338,9 +340,18 @@ public class QaController {
         return new ResponseEntity<HashMap<String, String>>(errorResult, HttpStatus.INTERNAL_SERVER_ERROR);
     }
 
+    @ExceptionHandler(UrlNotAllowedException.class)
+    public ResponseEntity<HashMap<String, String>> handleUrlNotAllowedException(UrlNotAllowedException exception) {
+        log.info("QAController URL not allowed: " + exception.getMessage());
+        LinkedHashMap<String, String> errorResult = new LinkedHashMap<String, String>();
+        errorResult.put("httpStatusCode", HttpStatus.FORBIDDEN.toString());
+        errorResult.put("errorMessage", exception.getMessage());
+        return new ResponseEntity<HashMap<String, String>>(errorResult, HttpStatus.FORBIDDEN);
+    }
+
     @ExceptionHandler(UnsupportedOperationException.class)
     public ResponseEntity<HashMap<String, String>> HandleUnsupportedOperationException(Exception exception, HttpServletResponse response) {
-        LOGGER.error("QAController Unsupported Operation Exception",exception);
+        log.error("QAController Unsupported Operation Exception",exception);
         LinkedHashMap<String, String> errorResult = new LinkedHashMap<String, String>();
         errorResult.put("httpStatusCode", HttpStatus.NOT_IMPLEMENTED.toString());
         errorResult.put("errorMessage", exception.getMessage());
@@ -349,7 +360,7 @@ public class QaController {
 
     @ExceptionHandler(BadRequestException.class)
     public ResponseEntity<HashMap<String, String>> HandleBadRequestException(Exception exception, HttpServletResponse response) {
-        LOGGER.info("QAController Bad Request Exception:",exception);
+        log.info("QAController Bad Request Exception:",exception);
         LinkedHashMap<String, String> errorResult = new LinkedHashMap<String, String>();
         errorResult.put("httpStatusCode", HttpStatus.BAD_REQUEST.toString());
         errorResult.put("errorMessage", exception.getMessage());
@@ -384,12 +395,12 @@ public class QaController {
             if (schemaUrl == null){
                 throw new Exception("Schema URL was not provided");
             }
-            LOGGER.info("Retrieving schema information for schema " + schemaUrl);
+            log.info("Retrieving schema information for schema " + schemaUrl);
             schema = qaService.getSchemaBySchemaUrl(schemaUrl);
             String json = new ObjectMapper().writeValueAsString(schema);
             return json;
         } catch (Exception e) {
-            LOGGER.info(e.getMessage());
+            log.info(e.getMessage());
             throw new RestApiException("Could not retrieve schema information for schema " + schemaUrl);
         }
     }

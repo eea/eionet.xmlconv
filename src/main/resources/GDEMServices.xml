@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="./services.xsd">
-    <Service Name="ConversionService" Provider="eionet.gdem.conversion.ConversionService">
+    <Service Name="ConversionService" Provider="eionet.gdem.conversion.XmlRpcConversionService">
         <Methods>
             <Method Name="convert" Auth="false">
                 <Parameters>
@@ -64,7 +64,7 @@
             </Method>
         </Methods>
     </Service>
-    <Service Name="XQueryService" Provider="eionet.gdem.qa.xmlrpc.XQueryService">
+    <Service Name="XQueryService" Provider="eionet.gdem.qa.xmlrpc.XmlRpcXQueryService">
         <Methods>
             <Method Name="analyze" Auth="false">
                 <Parameters>
@@ -110,7 +110,7 @@
             </Method>
         </Methods>
     </Service>
-    <Service Name="ValidationService" Provider="eionet.gdem.validation.JaxpValidationService">
+    <Service Name="ValidationService" Provider="eionet.gdem.validation.XmlRpcValidationService">
         <Methods>
             <Method Name="validate" Auth="false">
                 <Parameters>

@@ -2,6 +2,8 @@ package eionet.gdem.web.spring.converter;
 
 import eionet.gdem.Constants;
 import eionet.gdem.Properties;
+import eionet.gdem.http.UrlNotAllowedException;
+import eionet.gdem.http.UrlWhitelist;
 import eionet.gdem.XMLConvException;
 import eionet.gdem.conversion.ConversionService;
 import eionet.gdem.conversion.ConversionServiceIF;
@@ -11,8 +13,7 @@ import eionet.gdem.services.MessageService;
 import eionet.gdem.utils.Utils;
 import eionet.gdem.utils.cdr.UrlUtils;
 import eionet.gdem.web.spring.schemas.IRootElemDao;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -22,6 +23,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
+import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpSession;
 import javax.validation.Valid;
 import java.util.ArrayList;
@@ -31,11 +33,11 @@ import java.util.List;
  *
  *
  */
+@Slf4j
 @Controller
 @RequestMapping("/converter")
 public class Excel2xmlController {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(Excel2xmlController.class);
     private MessageService messageService;
     private IRootElemDao rootElemDao;
 
@@ -57,7 +59,8 @@ public class Excel2xmlController {
 
     @PostMapping("/excel2xml")
     public String excel2xmlSubmit(@ModelAttribute("form") @Valid Excel2xmlForm form,
-                                  Model model, BindingResult bindingResult, HttpSession session) {
+                                  Model model, BindingResult bindingResult, HttpSession session,
+                                  HttpServletRequest request) throws UrlNotAllowedException {
 
         String ticket = (String) session.getAttribute(Constants.TICKET_ATT);
 
@@ -70,6 +73,7 @@ public class Excel2xmlController {
         if (bindingResult.hasErrors()) {
             return "/converter/excel2xml";
         }
+        UrlWhitelist.checkUnlessAuthenticated(request, url);
 
         // get request parameters
         try {
