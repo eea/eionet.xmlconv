@@ -220,7 +220,6 @@ public class QASandboxController {
                         userName = username;
                         UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
                         SecurityContextHolder.getContext().setAuthentication(authentication);
-                        usedToken = true;
                     }
                 }
             } catch (JWTException e) {
