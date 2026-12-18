@@ -33,6 +33,11 @@
         <filter-name>springSecurityFilterChain</filter-name>
         <filter-class>org.springframework.web.filter.DelegatingFilterProxy</filter-class>
     </filter>
+    <!-- Logs incoming XML-RPC calls to the RpcRouter endpoint -->
+    <filter>
+        <filter-name>rpcRouterLoggingFilter</filter-name>
+        <filter-class>eionet.gdem.web.filters.RpcRouterLoggingFilter</filter-class>
+    </filter>
 
     <!-- The purpose of this filter is to rewrite the URL of static resources for http caching -->
     <filter>
@@ -45,6 +50,11 @@
     </filter-mapping>
 
     <!-- Filter Mappings -->
+    <!-- Declared before Spring Security so XML-RPC calls are logged even if they are rejected -->
+    <filter-mapping>
+        <filter-name>rpcRouterLoggingFilter</filter-name>
+        <url-pattern>/RpcRouter</url-pattern>
+    </filter-mapping>
     <filter-mapping>
         <filter-name>springSecurityFilterChain</filter-name>
         <url-pattern>*</url-pattern>
