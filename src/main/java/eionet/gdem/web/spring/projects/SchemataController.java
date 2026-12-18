@@ -59,7 +59,7 @@ public class SchemataController {
     @GetMapping("/schemata/{id}")
     public String showSchema(@PathVariable Integer projectId, @PathVariable Integer id, Model model, HttpSession httpSession) throws SignOnException {
         ProjectsAccess.checkAdmin(httpSession, messageService);
-        Schema schema = schemaService.findById(id);
+        Schema schema = ProjectsAccess.inProject(projectId, () -> schemaService.findById(id), Schema::getProject);
         model.addAttribute("schema", schema);
         model.addAttribute("projectId", projectId);
         return "projects/schemata/show";
@@ -87,7 +87,7 @@ public class SchemataController {
     @GetMapping("/schemata/{id}/edit")
     public String editSchemaForm(@PathVariable Integer projectId, @PathVariable Integer id, Model model, HttpSession httpSession) throws SignOnException {
         ProjectsAccess.checkAdmin(httpSession, messageService);
-        Schema schema = schemaService.findById(id);
+        Schema schema = ProjectsAccess.inProject(projectId, () -> schemaService.findById(id), Schema::getProject);
         model.addAttribute("schema", schema);
         model.addAttribute("projectId", projectId);
         model.addAttribute("schemaLanguages", SchemaLanguage.getList());
@@ -97,7 +97,7 @@ public class SchemataController {
     @PostMapping("/schemata/{id}/edit")
     public String editSchemaSubmit(@PathVariable Integer projectId, @PathVariable Integer id, @Valid @ModelAttribute Schema updatedSchema, BindingResult result, RedirectAttributes redirectAttributes, HttpSession httpSession) throws SignOnException {
         ProjectsAccess.checkAdmin(httpSession, messageService);
-        Schema schema = schemaService.findById(id);
+        Schema schema = ProjectsAccess.inProject(projectId, () -> schemaService.findById(id), Schema::getProject);
         if (result.hasErrors()) {
             List<String> messages = new ArrayList<>();
             for (FieldError error: result.getFieldErrors()) {

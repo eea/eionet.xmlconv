@@ -60,7 +60,7 @@ public class ScriptsController {
     @GetMapping("/scripts/{id}")
     public String showScript(@PathVariable Integer projectId, @PathVariable Integer id, Model model, HttpSession httpSession) throws SignOnException {
         ProjectsAccess.checkAdmin(httpSession, messageService);
-        Script script = scriptService.findById(id);
+        Script script = ProjectsAccess.inProject(projectId, () -> scriptService.findById(id), Script::getProject);
         model.addAttribute("script", script);
         model.addAttribute("projectId", projectId);
         return "projects/scripts/show";
@@ -80,6 +80,7 @@ public class ScriptsController {
     @PostMapping("/scripts/add")
     public String addScriptSubmit(@PathVariable Integer projectId, @ModelAttribute Script script, RedirectAttributes redirectAttributes, HttpSession httpSession) throws SignOnException {
         ProjectsAccess.checkAdmin(httpSession, messageService);
+        ProjectsAccess.requireSchemataOfProject(projectId, script.getLinkedSchemata());
         Project pr = projectService.findById(projectId);
         script.setProject(pr);
         script.setLastModified(LocalDateTime.now());
@@ -90,7 +91,7 @@ public class ScriptsController {
     @GetMapping("/scripts/{id}/edit")
     public String editScriptForm(@PathVariable Integer projectId, @PathVariable Integer id, Model model, HttpSession httpSession) throws SignOnException {
         ProjectsAccess.checkAdmin(httpSession, messageService);
-        Script script = scriptService.findById(id);
+        Script script = ProjectsAccess.inProject(projectId, () -> scriptService.findById(id), Script::getProject);
         model.addAttribute("script", script);
         model.addAttribute("projectId", projectId);
         model.addAttribute("scriptTypes", ScriptType.getMap());
@@ -101,7 +102,7 @@ public class ScriptsController {
     @PostMapping("/scripts/{id}/edit")
     public String editScriptSubmit(@PathVariable Integer projectId, @PathVariable Integer id, @Valid @ModelAttribute Script updatedScript, BindingResult result, RedirectAttributes redirectAttributes, HttpSession httpSession) throws SignOnException {
         ProjectsAccess.checkAdmin(httpSession, messageService);
-        Script script = scriptService.findById(id);
+        Script script = ProjectsAccess.inProject(projectId, () -> scriptService.findById(id), Script::getProject);
         if (result.hasErrors()) {
             List<String> messages = new ArrayList<>();
             for (FieldError error: result.getFieldErrors()) {
@@ -110,6 +111,7 @@ public class ScriptsController {
             redirectAttributes.addFlashAttribute("messages", messages);
             return "redirect:/projects/{projectId}/scripts/{id}/edit";
         } else if (!result.hasErrors()) {
+            ProjectsAccess.requireSchemataOfProject(projectId, updatedScript.getLinkedSchemata());
             script.setName(updatedScript.getName());
             script.setDescription(updatedScript.getDescription());
             script.setType(updatedScript.getType());

@@ -59,7 +59,7 @@ public class TransformationsController {
     @GetMapping("/transformations/{id}")
     public String showTransformation(@PathVariable Integer projectId, @PathVariable Integer id, Model model, HttpSession httpSession) throws SignOnException {
         ProjectsAccess.checkAdmin(httpSession, messageService);
-        Transformation transformation = transformationService.findById(id);
+        Transformation transformation = ProjectsAccess.inProject(projectId, () -> transformationService.findById(id), Transformation::getProject);
         model.addAttribute("transformation", transformation);
         model.addAttribute("projectId", projectId);
         return "projects/transformations/show";
@@ -87,7 +87,7 @@ public class TransformationsController {
     @GetMapping("/transformations/{id}/edit")
     public String editTransformationForm(@PathVariable Integer projectId, @PathVariable Integer id, Model model, HttpSession httpSession) throws SignOnException {
         ProjectsAccess.checkAdmin(httpSession, messageService);
-        Transformation transformation = transformationService.findById(id);
+        Transformation transformation = ProjectsAccess.inProject(projectId, () -> transformationService.findById(id), Transformation::getProject);
         model.addAttribute("transformation", transformation);
         model.addAttribute("projectId", projectId);
         model.addAttribute("transformationTypes", TransformationType.getMap());
@@ -97,7 +97,7 @@ public class TransformationsController {
     @PostMapping("/transformations/{id}/edit")
     public String editScriptSubmit(@PathVariable Integer projectId, @PathVariable Integer id, @Valid @ModelAttribute Transformation updatedTransformation, BindingResult result, RedirectAttributes redirectAttributes, HttpSession httpSession) throws SignOnException {
         ProjectsAccess.checkAdmin(httpSession, messageService);
-        Transformation transformation = transformationService.findById(id);
+        Transformation transformation = ProjectsAccess.inProject(projectId, () -> transformationService.findById(id), Transformation::getProject);
         if (result.hasErrors()) {
             List<String> messages = new ArrayList<>();
             for (FieldError error: result.getFieldErrors()) {

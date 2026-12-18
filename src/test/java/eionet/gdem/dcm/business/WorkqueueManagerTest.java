@@ -80,7 +80,7 @@ public class WorkqueueManagerTest {
 
         WorkqueueManager wqm = new WorkqueueManager();
 
-        String jobId = wqm.addQAScriptToWorkqueue(user, sourceUrl, scriptContent, scriptType, false);
+        String jobId = wqm.addQAScriptToWorkqueue(user, sourceUrl, scriptContent, scriptType);
         Thread.sleep(4000L);
         WorkqueueJob job = wqm.getWqJob(jobId);
         String contentFile = job.getScriptFile();

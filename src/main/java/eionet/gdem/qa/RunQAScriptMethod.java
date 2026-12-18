@@ -17,6 +17,7 @@ import eionet.gdem.utils.Utils;
 import eionet.gdem.utils.xml.FeedbackAnalyzer;
 import eionet.gdem.validation.JaxpValidationService;
 import eionet.gdem.validation.ValidationService;
+import eionet.gdem.web.QaResultSandbox;
 import eionet.gdem.web.spring.schemas.SchemaManager;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.IOUtils;
@@ -228,6 +229,7 @@ public class RunQAScriptMethod extends RemoteServiceMethod {
                     httpResponse.setContentType(contentType);
                     httpResponse.setCharacterEncoding("UTF-8");
                     httpResponse.setContentDisposition("qaresult.xml");
+                    QaResultSandbox.apply(httpResponse);
                     OutputStream outstream = httpResponse.getOutputStream();
                     IOUtils.write(strResult, outstream, "UTF-8");
                 } catch (IOException e) {

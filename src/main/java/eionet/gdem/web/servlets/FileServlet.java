@@ -4,6 +4,7 @@ import eionet.acl.AppUser;
 import eionet.acl.SignOnException;
 import eionet.gdem.Constants;
 import eionet.gdem.utils.SecurityUtil;
+import eionet.gdem.web.QaResultSandbox;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -50,6 +51,8 @@ public abstract class FileServlet extends HttpServlet {
     private static final String CONTENT_DISPOSITION_HEADER = "%s;filename=\"%2$s\"; filename*=UTF-8''%2$s";
     private static final int DEFAULT_STREAM_BUFFER_SIZE = 10240;
     private static final String ERROR_UNSUPPORTED_ENCODING = "UTF-8 is apparently not supported on this platform.";
+    /** Servlet path of the folder that holds the QA result files (the "Job result" links of the workqueue). */
+    private static final String QA_RESULTS_PATH = "/tmp";
 
     // Actions --------------------------------------------------------------------------------------------------------
 
@@ -384,6 +387,9 @@ public abstract class FileServlet extends HttpServlet {
         boolean attachment = isAttachment(request, contentType);
         response.setHeader("Content-Disposition", formatContentDispositionHeader(filename, attachment));
         response.setHeader("Accept-Ranges", "bytes");
+        if (QA_RESULTS_PATH.equals(request.getServletPath())) {
+            QaResultSandbox.apply(response);
+        }
 
         if (ranges.size() == 1) {
             Range range = ranges.get(0);

@@ -94,27 +94,24 @@ public class WorkqueueManager {
      *            Script content to be stored in workqueue.
      * @param scriptType
      *            Script title.
-     * @param usedToken
-     *     true for mirrored requests
      * @return Job ID.
      * @throws DCMException If an error occurs.
      */
-    public String addQAScriptToWorkqueue(String user, String sourceUrl, String scriptContent, String scriptType, Boolean usedToken)
+    public String addQAScriptToWorkqueue(String user, String sourceUrl, String scriptContent, String scriptType)
             throws DCMException {
 
-        if(!usedToken) {
-            try {
-                if (!SecurityUtil.hasPerm(user, "/" + Constants.ACL_WQ_PATH, "i")) {
-                    LOGGER.debug("You don't have permissions jobs into workqueue!");
-                    throw new DCMException(BusinessConstants.EXCEPTION_AUTORIZATION_QASCRIPT_UPDATE);
-                }
-
-            } catch (DCMException e) {
-                throw e;
-            } catch (Exception e) {
-                LOGGER.error("Error adding job to workqueue", e);
-                throw new DCMException(BusinessConstants.EXCEPTION_GENERAL);
+        // Also for a caller with an API token: the token says who is calling, it does not replace the permission.
+        try {
+            if (!SecurityUtil.hasPerm(user, "/" + Constants.ACL_WQ_PATH, "i")) {
+                LOGGER.debug("You don't have permissions jobs into workqueue!");
+                throw new DCMException(BusinessConstants.EXCEPTION_AUTORIZATION_QASCRIPT_UPDATE);
             }
+
+        } catch (DCMException e) {
+            throw e;
+        } catch (Exception e) {
+            LOGGER.error("Error adding job to workqueue", e);
+            throw new DCMException(BusinessConstants.EXCEPTION_GENERAL);
         }
         QueryService xqE = new QueryService();
         xqE.setTrustedMode(false);
