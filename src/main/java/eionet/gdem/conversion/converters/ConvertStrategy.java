@@ -34,8 +34,13 @@ import org.apache.fop.apps.FopFactory;
 import org.apache.fop.apps.MimeConstants;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.xml.sax.InputSource;
 import org.xml.sax.SAXException;
+import org.xml.sax.XMLReader;
 
+import javax.xml.parsers.ParserConfigurationException;
+import javax.xml.parsers.SAXParserFactory;
+import javax.xml.transform.sax.SAXSource;
 import javax.xml.transform.stream.StreamSource;
 import java.io.File;
 import java.io.IOException;
@@ -111,7 +116,7 @@ public abstract class ConvertStrategy {
                 transformerSource.setSystemId(getXslPath());
             }
             XsltExecutable exp = comp.compile(transformerSource);
-            XdmNode source = proc.newDocumentBuilder().build(new StreamSource(in));
+            XdmNode source = proc.newDocumentBuilder().build(sourceWithoutExternalEntities(in));
             Serializer ser = proc.newSerializer(out);
             //ser.setOutputProperty(Serializer.Property.METHOD, "html");
             //ser.setOutputProperty(Serializer.Property.INDENT, "yes");
@@ -157,7 +162,7 @@ public abstract class ConvertStrategy {
                 transformerSource.setSystemId(getXslPath());
             }
             XsltExecutable exp = comp.compile(transformerSource);
-            XdmNode source = proc.newDocumentBuilder().build(new StreamSource(in));
+            XdmNode source = proc.newDocumentBuilder().build(sourceWithoutExternalEntities(in));
             Serializer ser = proc.newSerializer(out);
             //ser.setOutputProperty(Serializer.Property.METHOD, "html");
             //ser.setOutputProperty(Serializer.Property.INDENT, "yes");
@@ -183,6 +188,19 @@ public abstract class ConvertStrategy {
         } catch (SaxonApiException e) {
             LOGGER.error("Error " + e.toString(), e);
             throw new XMLConvException("Error transforming XML to PDF " + e.toString());
+        }
+    }
+
+    private static SAXSource sourceWithoutExternalEntities(InputStream in) throws XMLConvException {
+        try {
+            XMLReader reader = SAXParserFactory.newInstance().newSAXParser().getXMLReader();
+            reader.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false);
+            reader.setFeature("http://xml.org/sax/features/namespaces", true);
+            reader.setFeature("http://xml.org/sax/features/external-general-entities", false);
+            reader.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
+            return new SAXSource(reader, new InputSource(in));
+        } catch (ParserConfigurationException | SAXException e) {
+            throw new XMLConvException("Error creating XML parser: " + e.getMessage(), e);
         }
     }
 
