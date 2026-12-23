@@ -10,6 +10,8 @@ import eionet.gdem.dto.CrFileDto;
 import eionet.gdem.dto.QAScript;
 import eionet.gdem.dto.Schema;
 import eionet.gdem.exceptions.DCMException;
+import eionet.gdem.http.UrlNotAllowedException;
+import eionet.gdem.http.UrlWhitelist;
 import eionet.gdem.jpa.Entities.JobEntry;
 import eionet.gdem.jpa.repositories.JobRepository;
 import eionet.gdem.qa.IQueryDao;
@@ -36,10 +38,9 @@ import eionet.gdem.web.spring.schemas.SchemaManager;
 import eionet.gdem.web.spring.scripts.QAScriptListHolder;
 import eionet.gdem.web.spring.scripts.QAScriptListLoader;
 import eionet.gdem.web.spring.workqueue.WorkqueueManager;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.time.StopWatch;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.security.access.AccessDeniedException;
@@ -68,11 +69,11 @@ import java.util.List;
 /**
  *
  */
+@Slf4j
 @Controller
 @RequestMapping("/qaSandbox")
 public class QASandboxController {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(QASandboxController.class);
     private MessageService messageService;
     private JobOnDemandHandlerService jobOnDemandHandlerService;
     private JobRepository jobRepository;
@@ -195,7 +196,7 @@ public class QASandboxController {
     }
 
     @PostMapping(params = {"addToWorkqueue"})
-    public String addToWorkQueue(HttpServletRequest request,@ModelAttribute("form") QASandboxForm cForm, BindingResult bindingResult, RedirectAttributes redirectAttributes, HttpSession session) {
+    public String addToWorkQueue(HttpServletRequest request,@ModelAttribute("form") QASandboxForm cForm, BindingResult bindingResult, RedirectAttributes redirectAttributes, HttpSession session) throws UrlNotAllowedException {
 
         SpringMessages messages = new SpringMessages();
         SpringMessages errors = new SpringMessages();
@@ -223,7 +224,7 @@ public class QASandboxController {
                     }
                 }
             } catch (JWTException e) {
-                LOGGER.error(e.getMessage());
+                log.error(e.getMessage());
             }
         }
 
@@ -231,16 +232,17 @@ public class QASandboxController {
         if (bindingResult.hasErrors()) {
             return "/qaSandbox/view";
         }
+        UrlWhitelist.checkUnlessAuthenticated(request, sourceUrl);
 
         try {
             WorkqueueManager workqueueManager = new WorkqueueManager();
             if (cForm.isShowScripts()) {
                 List<String> jobIds = workqueueManager.addSchemaScriptsToWorkqueue(userName, sourceUrl, schemaUrl, usedToken);
-                LOGGER.info("QA Sandbox: " + messageService.getMessage("message.qasandbox.jobsAdded", jobIds.toString())+ ".");
+                log.info("QA Sandbox: " + messageService.getMessage("message.qasandbox.jobsAdded", jobIds.toString())+ ".");
                 messages.add(messageService.getMessage("message.qasandbox.jobsAdded", jobIds.toString()));
             } else {
-                String jobId = workqueueManager.addQAScriptToWorkqueue(userName, sourceUrl, content, scriptType, usedToken);
-                LOGGER.info("QA Sandbox: " + messageService.getMessage("message.qasandbox.jobAdded", jobId)+ ".");
+                String jobId = workqueueManager.addQAScriptToWorkqueue(userName, sourceUrl, content, scriptType);
+                log.info("QA Sandbox: " + messageService.getMessage("message.qasandbox.jobAdded", jobId)+ ".");
                 messages.add(messageService.getMessage("message.qasandbox.jobAdded", jobId));
             }
         } catch (DCMException e) {
@@ -289,7 +291,7 @@ public class QASandboxController {
 
     @PostMapping(params = {"extractSchema"})
     public String extract(@ModelAttribute("form") QASandboxForm cForm, Model model,
-                          BindingResult bindingResult, RedirectAttributes redirectAttributes, HttpServletRequest request) {
+                          BindingResult bindingResult, RedirectAttributes redirectAttributes, HttpServletRequest request) throws UrlNotAllowedException {
 
         SpringMessages errors = new SpringMessages();
         Schema oSchema = cForm.getSchema();
@@ -300,6 +302,7 @@ public class QASandboxController {
         if (bindingResult.hasErrors()) {
             return "/qaSandbox/view";
         }
+        UrlWhitelist.checkUnlessAuthenticated(request, sourceUrl);
 
         try {
             if (!Utils.isNullStr(sourceUrl)) {
@@ -380,7 +383,7 @@ public class QASandboxController {
 
     @PostMapping(params = {"runScript"})
     public String runQAScript(@ModelAttribute("form") QASandboxForm cForm, BindingResult bindingResult, RedirectAttributes redirectAttributes,
-                              HttpSession session, HttpServletRequest request, HttpServletResponse response) {
+                              HttpSession session, HttpServletRequest request, HttpServletResponse response) throws UrlNotAllowedException {
         StopWatch timer = new StopWatch();
         SpringMessages errors = new SpringMessages();
         cForm.setResult(null);
@@ -406,7 +409,7 @@ public class QASandboxController {
                     }
                 }
             } catch (JWTException e) {
-                LOGGER.error(e.getMessage());
+                log.error(e.getMessage());
             }
         }
 
@@ -415,12 +418,12 @@ public class QASandboxController {
         if (bindingResult.hasErrors()) {
             return "/qaSandbox/view";
         }
+        UrlWhitelist.checkUnlessAuthenticated(request, sourceUrl);
 
         try {
-            if(!usedToken) {
-                if (!Utils.isNullStr(scriptContent) && !SecurityUtil.hasPerm(userName, "/" + Constants.ACL_QASANDBOX_PATH, "i")) {
-                    throw new AccessDeniedException(messageService.getMessage("label.autorization.qasandbox.execute"));
-                }
+            // An API token says who is calling. Running one's own script still needs the insert permission.
+            if (!Utils.isNullStr(scriptContent) && !SecurityUtil.hasPerm(userName, "/" + Constants.ACL_QASANDBOX_PATH, "i")) {
+                throw new AccessDeniedException(messageService.getMessage("label.autorization.qasandbox.execute"));
             }
             String result = null;
 
@@ -537,7 +540,7 @@ public class QASandboxController {
                 Long sourceSize = getRunScriptAutomaticServiceBean().getXmlSize(sourceUrl);
 
                 JobEntry jobEntry = jobOnDemandHandlerService.createJobAndSendToRabbitMQ(xq, scriptId!=null ? Integer.parseInt(scriptId) : Constants.JOB_FROMSTRING, false, sourceSize);
-                LOGGER.info("Job with id " + jobEntry.getId() + " was created to handle runScript through GUI.");
+                log.info("Job with id " + jobEntry.getId() + " was created to handle runScript through GUI.");
                 session.setAttribute("jobId", jobEntry.getId());
 
                 timer.start();

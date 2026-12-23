@@ -102,18 +102,6 @@ public class XQueryService extends RemoteService {
 
 
     /**
-     * Request from XML/RPC client Stores the xqScript and starts a job in the workqueue.
-     *
-     * @param sourceURL - URL of the source XML
-     * @param xqScript - XQueryScript to be processed
-     * @param scriptType - xquery, xsl or xgawk
-     * @throws XMLConvException If an error occurs.
-     */
-    public static String analyze(String sourceURL, String xqScript, String scriptType) throws XMLConvException {
-        return getJobRequestHandlerService().analyze(sourceURL, xqScript, scriptType);
-    }
-
-    /**
      * Checks if the job is ready (or error) and returns the result (or error message).
      *
      * @param jobId Job Id
