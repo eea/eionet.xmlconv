@@ -66,14 +66,6 @@
     </Service>
     <Service Name="XQueryService" Provider="eionet.gdem.qa.xmlrpc.XmlRpcXQueryService">
         <Methods>
-            <Method Name="analyze" Auth="false">
-                <Parameters>
-                    <Parameter Name="url" Type="STRING"/>
-                    <Parameter Name="xq_script" Type="STRING"/>
-                    <Parameter Name="script_type" Type="STRING"/>
-                </Parameters>
-                <Value Type="STRING"/>
-            </Method>
             <Method Name="analyzeXMLFiles" Auth="false">
                 <Parameters>
                     <Parameter Name="files" Type="STRUCT"/>
