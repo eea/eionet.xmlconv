@@ -49,11 +49,6 @@ public class XmlRpcXQueryService {
         return XQueryService.analyzeXMLFiles(files);
     }
 
-    public static String analyze(String sourceURL, String xqScript, String scriptType) throws XMLConvException {
-        UrlWhitelist.checkAnonymous(sourceURL);
-        return XQueryService.analyze(sourceURL, xqScript, scriptType);
-    }
-
     public static Hashtable<?, ?> getResult(String jobId) throws XMLConvException {
         return XQueryService.getResult(jobId);
     }

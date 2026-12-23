@@ -2,6 +2,7 @@ package eionet.gdem.web.spring;
 
 import eionet.gdem.exceptions.PathNotFoundException;
 import eionet.gdem.http.UrlNotAllowedException;
+import eionet.gdem.web.spring.projects.ResourceNotInProjectException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.BindException;
@@ -62,6 +63,16 @@ public class ExceptionHandlerAdvice {
         modelAndView.addObject(EXCEPTION_MESSAGE, exception.getMessage());
         return modelAndView;
     }
+	
+    @ExceptionHandler(ResourceNotInProjectException.class)
+    public ModelAndView notInProject(Exception exception) {
+        ModelAndView modelAndView = new ModelAndView("Error");
+        modelAndView.setStatus(HttpStatus.NOT_FOUND);
+        modelAndView.addObject(EXCEPTION_STATUS, HttpStatus.NOT_FOUND.value());
+        modelAndView.addObject(EXCEPTION_MESSAGE, exception.getMessage());
+        return modelAndView;
+    }
+
     @ExceptionHandler(UrlNotAllowedException.class)
     public ModelAndView urlNotAllowed(UrlNotAllowedException exception) {
         ModelAndView modelAndView = new ModelAndView("Error");

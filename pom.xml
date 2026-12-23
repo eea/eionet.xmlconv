@@ -783,6 +783,10 @@
                         <groupId>jboss</groupId>
                         <artifactId>javassist</artifactId>
                     </exclusion>
+                    <exclusion>
+                        <groupId>org.freemarker</groupId>
+                        <artifactId>freemarker</artifactId>
+                    </exclusion>
                 </exclusions>
             </dependency>
 

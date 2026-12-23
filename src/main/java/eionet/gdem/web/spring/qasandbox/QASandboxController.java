@@ -241,7 +241,7 @@ public class QASandboxController {
                 log.info("QA Sandbox: " + messageService.getMessage("message.qasandbox.jobsAdded", jobIds.toString())+ ".");
                 messages.add(messageService.getMessage("message.qasandbox.jobsAdded", jobIds.toString()));
             } else {
-                String jobId = workqueueManager.addQAScriptToWorkqueue(userName, sourceUrl, content, scriptType, usedToken);
+                String jobId = workqueueManager.addQAScriptToWorkqueue(userName, sourceUrl, content, scriptType);
                 log.info("QA Sandbox: " + messageService.getMessage("message.qasandbox.jobAdded", jobId)+ ".");
                 messages.add(messageService.getMessage("message.qasandbox.jobAdded", jobId));
             }
@@ -421,10 +421,9 @@ public class QASandboxController {
         UrlWhitelist.checkUnlessAuthenticated(request, sourceUrl);
 
         try {
-            if(!usedToken) {
-                if (!Utils.isNullStr(scriptContent) && !SecurityUtil.hasPerm(userName, "/" + Constants.ACL_QASANDBOX_PATH, "i")) {
-                    throw new AccessDeniedException(messageService.getMessage("label.autorization.qasandbox.execute"));
-                }
+            // An API token says who is calling. Running one's own script still needs the insert permission.
+            if (!Utils.isNullStr(scriptContent) && !SecurityUtil.hasPerm(userName, "/" + Constants.ACL_QASANDBOX_PATH, "i")) {
+                throw new AccessDeniedException(messageService.getMessage("label.autorization.qasandbox.execute"));
             }
             String result = null;
 
