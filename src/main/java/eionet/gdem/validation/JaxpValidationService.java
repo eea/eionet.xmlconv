@@ -8,6 +8,8 @@ import eionet.gdem.dto.ValidateDto;
 import eionet.gdem.exceptions.DCMException;
 import eionet.gdem.http.FollowRedirectException;
 import eionet.gdem.http.HttpFileManager;
+import eionet.gdem.http.UrlNotAllowedException;
+import eionet.gdem.http.UrlWhitelist;
 import eionet.gdem.qa.QAFeedbackType;
 import eionet.gdem.qa.QAResultPostProcessor;
 import org.apache.commons.lang3.StringUtils;
@@ -16,6 +18,7 @@ import org.apache.xerces.xni.XMLResourceIdentifier;
 import org.apache.xerces.xni.parser.XMLInputSource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.w3c.dom.ls.LSInput;
 import org.xml.sax.SAXException;
 
 import javax.xml.XMLConstants;
@@ -26,6 +29,8 @@ import javax.xml.validation.Validator;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.MalformedURLException;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -52,6 +57,20 @@ public class JaxpValidationService implements ValidationService {
     private String warningMessage;
 
     private boolean trustedMode = true;
+
+    /** When set, every schema URL found while validating must be on it (VG-016). Null means no restriction. */
+    private UrlWhitelist urlWhitelist;
+
+    /**
+     * Limits the URLs xmlconv fetches while validating: the schemas the XML points to, and the files a schema
+     * includes or imports. The URLs typed by the caller are checked by the caller, before validating.
+     * Used for callers who are not logged in.
+     *
+     * @param urlWhitelist the whitelist to apply, or null for no restriction
+     */
+    public void setUrlWhitelist(UrlWhitelist urlWhitelist) {
+        this.urlWhitelist = urlWhitelist;
+    }
 
     @Override
     public void setTrustedMode(boolean trustedMode) {
@@ -91,6 +110,8 @@ public class JaxpValidationService implements ValidationService {
         try {
             is = fileManager.getFileInputStream(xml, null, trustedMode);
             return validateSchema(xml, is, schema);
+        } catch (UrlNotAllowedException unae) {
+            throw unae;
         } catch (MalformedURLException mfe) {
             throw new XMLConvException(BusinessConstants.EXCEPTION_CONVERT_URL_MALFORMED, mfe);
         } catch (IOException ioe) {
@@ -158,6 +179,10 @@ public class JaxpValidationService implements ValidationService {
                 validatedSchemasURL.add(schema);
             }
 
+            if (urlWhitelist != null && !validatedSchema.startsWith("file:///")) {
+                urlWhitelist.check(validatedSchema);
+            }
+
             try {
                 URL schemaLocationUrl = validatedSchema.startsWith("file:///") ?
                         new URL(validatedSchema) : HttpFileManager.followUrlRedirectIfNeeded(new URL(validatedSchema), null);
@@ -170,7 +195,12 @@ public class JaxpValidationService implements ValidationService {
         try {
             Source[] sourceArray =  new Source[sources.size()];
             sources.toArray(sourceArray);
-            Schema schema = sf.newSchema(sourceArray);
+            Schema schema;
+            try {
+                schema = sf.newSchema(sourceArray);
+            } catch (NestedUrlNotAllowedException e) {
+                throw e.getCause();
+            }
             if (errorHandler.getErrors() != null && errorHandler.getErrors().size() > 0) {
                 validationFeedback.setValidationErrors(errorHandler.getErrors());
                 return validationFeedback.formatFeedbackText("Document is not well-formed: ", QAFeedbackType.ERROR, isBlocker);
@@ -220,10 +250,54 @@ public class JaxpValidationService implements ValidationService {
     }
 
     public class CustomCatalogResolver extends XMLCatalogResolver {
+        /**
+         * Applies the URL whitelist to the files a schema includes or imports. The catalog goes first, because a
+         * catalog match is a local file and nothing is fetched.
+         */
+        @Override
+        public LSInput resolveResource(String type, String namespaceURI, String publicId, String systemId, String baseURI) {
+            LSInput fromCatalog = super.resolveResource(type, namespaceURI, publicId, systemId, baseURI);
+            if (fromCatalog == null && urlWhitelist != null && systemId != null) {
+                String absolute = absoluteUrl(systemId, baseURI);
+                if (absolute.regionMatches(true, 0, "http", 0, 4)) {
+                    try {
+                        urlWhitelist.check(absolute);
+                    } catch (UrlNotAllowedException e) {
+                        throw new NestedUrlNotAllowedException(e);
+                    }
+                }
+            }
+            return fromCatalog;
+        }
+
         @Override
         public XMLInputSource resolveEntity(XMLResourceIdentifier resourceIdentifier) throws IOException {
             LOGGER.info("Validation Service resolves entity with publicId=" + resourceIdentifier.getPublicId() + " ; systemId=" + resourceIdentifier.getBaseSystemId());
             return super.resolveEntity(resourceIdentifier);
+        }
+    }
+
+    private static String absoluteUrl(String systemId, String baseURI) {
+        try {
+            URI id = new URI(systemId.trim().replace(" ", "%20"));
+            if (id.isAbsolute() || baseURI == null) {
+                return id.toString();
+            }
+            return new URI(baseURI.replace(" ", "%20")).resolve(id).toString();
+        } catch (URISyntaxException e) {
+            return systemId;
+        }
+    }
+
+    /** Carries a refused URL out of the schema parser, whose resolver interface cannot throw checked exceptions. */
+    private static final class NestedUrlNotAllowedException extends RuntimeException {
+        NestedUrlNotAllowedException(UrlNotAllowedException cause) {
+            super(cause);
+        }
+
+        @Override
+        public synchronized UrlNotAllowedException getCause() {
+            return (UrlNotAllowedException) super.getCause();
         }
     }
 

@@ -553,7 +553,7 @@ The validation mechanism then decodes the token and checks the following:<br>
  **aud:** eea<br>
  **sub:** admin<br>
  
- **JWT KEY:** top-secret<br>
+ **JWT KEY:** the value of `jwt.secret` configured for the installation. The default build ships no secret and refuses every token until one is set (`-Djwt.secret=...`). The local docker setup uses `top-secret`.<br>
  Use HS256 as a signing algorithm. <br>
  
  

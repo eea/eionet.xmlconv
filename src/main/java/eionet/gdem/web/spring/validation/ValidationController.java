@@ -4,7 +4,7 @@ import eionet.gdem.XMLConvException;
 import eionet.gdem.dto.ValidateDto;
 import eionet.gdem.services.MessageService;
 import eionet.gdem.validation.JaxpValidationService;
-import eionet.gdem.validation.ValidationService;
+import eionet.gdem.utils.SecurityUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.slf4j.Logger;
@@ -52,7 +52,10 @@ public class ValidationController {
         }
 
         try {
-            ValidationService v = new JaxpValidationService();
+            JaxpValidationService v = new JaxpValidationService();
+            if (!SecurityUtil.isAuthenticated(request)) {
+                v.setUrlWhitelist(UrlWhitelist.fromConfig());
+            }
             if (schema == null) {
                 v.validate(url);
             } else {
@@ -68,6 +71,8 @@ public class ValidationController {
                 model.addAttribute("validatedSchema", validatedSchema);
             }
             model.addAttribute("warningMessage", warningMessage);
+        } catch (UrlNotAllowedException e) {
+            throw e;
         } catch (XMLConvException e) {
             throw new RuntimeException("Error validating xml: " + ExceptionUtils.getRootCauseMessage(e));
         }
