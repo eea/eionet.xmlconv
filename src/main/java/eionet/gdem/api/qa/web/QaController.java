@@ -31,6 +31,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -374,6 +377,12 @@ public class QaController {
 
     @RequestMapping(value = "/rabbitMqCall/{message}", method = RequestMethod.POST)
     public ResponseEntity<String> rabbitMqCall(@PathVariable String message){
+        // The token filter should already have refused callers without a valid token. This second check makes the
+        // endpoint refuse them even if a request gets past the filter, because anything sent here goes to the workers.
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || authentication instanceof AnonymousAuthenticationToken || !authentication.isAuthenticated()) {
+            return new ResponseEntity<>("Missing or invalid Authorization header.", HttpStatus.UNAUTHORIZED);
+        }
         if(rabbitTemplate!=null) {
             rabbitTemplate.convertAndSend(Properties.WORKERS_JOBS_QUEUE, message);
         }

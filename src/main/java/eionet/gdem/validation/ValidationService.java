@@ -19,5 +19,6 @@ public interface ValidationService {
     public String getWarningMessage();
     public List<String> getOriginalSchemas();
     public List<String> getValidatedSchemasURL();
+    public void setTrustedMode(boolean trustedMode);
 
 }

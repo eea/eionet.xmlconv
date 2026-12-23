@@ -5,9 +5,9 @@
 
 <c:set var="permissions" scope="page" value="${sessionScope['qascript.permissions']}" />
 
-<link href="<c:url value='/static/webjars/jquery-ui/jquery-ui.css'/>" rel="stylesheet" type="text/css"/>
-<script type="text/javascript" src="<c:url value='/static/webjars/jquery/jquery.min.js'/>"></script>
-<script type="text/javascript" src="<c:url value='/static/webjars/jquery-ui/jquery-ui.js'/>"></script>
+<link href="<c:url value='/static/webjars/jquery-ui/jquery-ui.css?v=2'/>" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="<c:url value='/static/webjars/jquery/jquery.min.js?v=2'/>"></script>
+<script type="text/javascript" src="<c:url value='/static/webjars/jquery-ui/jquery-ui.js?v=2'/>"></script>
 <script type="text/javascript" src="/resources/js/statusModal.js"></script>
 
 <style>

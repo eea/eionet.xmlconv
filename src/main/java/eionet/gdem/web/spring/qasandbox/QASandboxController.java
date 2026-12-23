@@ -30,6 +30,7 @@ import eionet.gdem.utils.Utils;
 import eionet.gdem.validation.InputAnalyser;
 import eionet.gdem.validation.JaxpValidationService;
 import eionet.gdem.validation.ValidationService;
+import eionet.gdem.web.QaResultSandbox;
 import eionet.gdem.web.spring.SpringMessages;
 import eionet.gdem.web.spring.conversions.ConvType;
 import eionet.gdem.web.spring.conversions.ConvTypeManager;
@@ -220,7 +221,6 @@ public class QASandboxController {
                         userName = username;
                         UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
                         SecurityContextHolder.getContext().setAuthentication(authentication);
-                        usedToken = true;
                     }
                 }
             } catch (JWTException e) {
@@ -394,7 +394,6 @@ public class QASandboxController {
         boolean showScripts = cForm.isShowScripts();
         String userName = (String) session.getAttribute("user");
 
-        Boolean usedToken = false;
         String rawAuthenticationToken = request.getHeader(this.tokenHeader);
         if (!Utils.isNullStr(rawAuthenticationToken)) {
 
@@ -407,7 +406,6 @@ public class QASandboxController {
                         userName = username;
                         UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
                         SecurityContextHolder.getContext().setAuthentication(authentication);
-                        usedToken = true;
                     }
                 }
             } catch (JWTException e) {
@@ -559,6 +557,7 @@ public class QASandboxController {
                 }
                 String jobResult = jobEntry.getResultFile();
                 File file = new File(jobResult);
+                QaResultSandbox.apply(response);
                 IOUtils.copy(new FileInputStream(file), output);
 
                 /*} else {

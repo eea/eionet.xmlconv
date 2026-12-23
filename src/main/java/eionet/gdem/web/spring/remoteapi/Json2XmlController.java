@@ -5,6 +5,7 @@ import eionet.gdem.http.UrlWhitelist;
 import eionet.gdem.XMLConvException;
 import eionet.gdem.dcm.remote.HttpMethodResponseWrapper;
 import eionet.gdem.services.MessageService;
+import eionet.gdem.utils.SecurityUtil;
 import eionet.gdem.utils.Utils;
 import eionet.gdem.utils.json.Json;
 import lombok.extern.slf4j.Slf4j;
@@ -59,7 +60,8 @@ public class Json2XmlController {
                 jsonParam = getJsonServiceUrl(jsonParam, params);
             }
             UrlWhitelist.checkUnlessAuthenticated(request, jsonParam);
-            xml = Json.jsonRequest2xmlString(jsonParam);
+            UrlWhitelist redirectWhitelist = SecurityUtil.isAuthenticated(request) ? null : UrlWhitelist.fromConfig();
+            xml = Json.jsonRequest2xmlString(jsonParam, redirectWhitelist);
         } else {
             xml = Json.jsonString2xml(jsonParam);
         }

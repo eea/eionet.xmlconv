@@ -103,15 +103,15 @@ public class WebSecurityConfiguration {
 
     @Override
     protected void configure(HttpSecurity http) throws Exception {
+      // This chain only handles the RPC router. Authorization for the Projects pages is NOT done here:
+      // sessions carry no Spring roles (WebUser has no authorities), so it is enforced inside each handler by
+      // ProjectsAccess.checkAdmin, and ProjectsRoutesAuthorizationTest fails if a /projects route skips it.
       http
-              .antMatcher("/**")
-              .authorizeRequests()
-              .antMatchers("/**").permitAll()
-              .antMatchers("/projects/*").hasRole("v")
-              .and()
               .antMatcher("/RpcRouter/**")
               .csrf()
-              .disable().authorizeRequests().antMatchers("/RpcRouter/**").permitAll();
+              .disable()
+              .authorizeRequests()
+              .anyRequest().permitAll();
       /*WebAuthenticationFilter webAuthenticationFilter = new WebAuthenticationFilter();
       webAuthenticationFilter.setAuthenticationManager(authenticationManagerBean());*/
       http.addFilter(webPreAuthenticationFilterBean());

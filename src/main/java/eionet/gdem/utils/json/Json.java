@@ -1,18 +1,26 @@
 package eionet.gdem.utils.json;
 
 import java.io.IOException;
+import java.net.URI;
+import eionet.gdem.http.UrlWhitelist;
 import eionet.gdem.utils.xml.dom.DomContext;
 import net.sf.json.JSON;
 import net.sf.json.JSONSerializer;
 import net.sf.json.xml.XMLSerializer;
 import org.apache.commons.io.IOUtils;
 import org.apache.http.HttpEntity;
+import org.apache.http.HttpRequest;
+import org.apache.http.HttpResponse;
 import org.apache.http.HttpStatus;
+import org.apache.http.ProtocolException;
+import org.apache.http.client.RedirectStrategy;
 import org.apache.http.client.methods.CloseableHttpResponse;
 import org.apache.http.client.methods.HttpGet;
 import org.apache.http.impl.client.CloseableHttpClient;
 import org.apache.http.impl.client.DefaultHttpRequestRetryHandler;
+import org.apache.http.impl.client.DefaultRedirectStrategy;
 import org.apache.http.impl.client.HttpClients;
+import org.apache.http.protocol.HttpContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.w3c.dom.Document;
@@ -54,13 +62,25 @@ public class Json {
      * @return String of XML
      */
     public static String jsonRequest2xmlString(String requestUrl) {
+        return jsonRequest2xmlString(requestUrl, null);
+    }
+
+    /**
+     * Same as {@link #jsonRequest2xmlString(String)}, but every redirect must lead to a URL the given whitelist allows.
+     * @param requestUrl Request URL to JSON format content.
+     * @param redirectWhitelist Whitelist for redirect targets, or null to follow redirects without a check.
+     * @return String of XML
+     */
+    public static String jsonRequest2xmlString(String requestUrl, UrlWhitelist redirectWhitelist) {
         JsonError error = null;
         String responseString = null;
         String xml = null;
         HttpGet method = null;
 
         // Create an instance of HttpClient.
-        CloseableHttpClient client = HttpClients.custom().setRetryHandler(new DefaultHttpRequestRetryHandler(3, false)).build();
+        CloseableHttpClient client = HttpClients.custom().setRetryHandler(new DefaultHttpRequestRetryHandler(3, false))
+                .setRedirectStrategy(redirectStrategy(redirectWhitelist))
+                .build();
         CloseableHttpResponse response = null;
         try {
             // Create a method instance.
@@ -108,6 +128,22 @@ public class Json {
             xml = jsonString2xml(new JsonError());
         }
         return xml;
+    }
+
+    private static RedirectStrategy redirectStrategy(final UrlWhitelist redirectWhitelist) {
+        if (redirectWhitelist == null) {
+            return DefaultRedirectStrategy.INSTANCE;
+        }
+        return new DefaultRedirectStrategy() {
+            @Override
+            public URI getLocationURI(HttpRequest request, HttpResponse response, HttpContext context) throws ProtocolException {
+                URI location = super.getLocationURI(request, response, context);
+                if (!redirectWhitelist.isAllowed(location.toString())) {
+                    throw new ProtocolException("Redirect to " + location.getHost() + " is not allowed");
+                }
+                return location;
+            }
+        };
     }
 
     /**
